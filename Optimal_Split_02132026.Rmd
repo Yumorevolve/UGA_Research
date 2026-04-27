@@ -1,0 +1,130 @@
+---
+title: "Optimal SPlit on Y"
+author: "Yumo Peng"
+date: "2026-02-13"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+---
+title: "Y-Stratification and Voronoi Evaluation Procedure"
+output: html_document
+---
+
+# Full Procedure: Y-Cutting + Voronoi Evaluation
+
+## 1. Sort the Data by the Response $Y$
+
+All observations are first ordered by their $Y$-values.
+
+This converts the stratification problem into a one-dimensional segmentation problem along the ordered response axis.
+
+Each stratum will be a contiguous block in this ordered list.
+
+
+## 2. Choose a Candidate Number of Strata $K$
+
+Start with $K = 1$ (no cutting), then increase $K$ gradually.
+
+For a fixed $K$, the goal is to determine $K-1$ cut points along the sorted $Y$-axis.
+
+
+
+## 3. Initialize Cuts with Equal-Sized Segments
+
+The sorted data are initially divided into $K$ equal-sized groups.
+
+
+## 4. Adjust Cut Positions to Balance Within-Stratum Variance
+
+Each cut is allowed to move left or right along the ordered index.
+
+For each candidate position of a cut:
+
+- Compute the within-stratum variance of $Y$ in each segment.
+- Compute the ratio
+
+$$
+R_Y =
+\frac{\max_h \mathrm{Var}(Y \mid S_h)}
+{\min_h \mathrm{Var}(Y \mid S_h)}.
+$$
+
+The cut is moved to the position that reduces this ratio.
+
+This process is repeated iteratively over all cuts until no further improvement occurs.
+
+
+
+## 5. Enforce a Minimum Stratum Size (`min_size`)
+
+During cut adjustment, each stratum must contain at least `min_size` observations.
+
+This constraint:
+
+- Prevents tiny unstable strata  
+- Ensures variance estimates are reliable  
+- Regularizes the stratification  
+- Implicitly limits how large $K$ can be  
+
+
+## 6. Perform Weighted Support Point Selection in $X$-Space
+
+Once strata are defined:
+
+- Compute adaptive WSP weights based on the strata.
+- Select representative points in the feature space $X$.
+
+These selected points define centers in $X$.
+
+
+## 7. Construct Voronoi Regions in $X$
+
+Each observation is assigned to its nearest selected center.
+
+This induces a Voronoi partition of the feature space.
+
+Each Voronoi cell contains all observations closest to one selected point.
+
+
+
+## 8. Measure Response Variability Inside Each Voronoi Cell
+
+For each Voronoi cell:
+
+- Compute the variance of $Y$ within the cell.
+
+Then compute the Voronoi variance ratio:
+
+$$
+R_{\text{Vor}} =
+\frac{\max \mathrm{Var}(Y \mid \text{cell})}
+{\min \mathrm{Var}(Y \mid \text{cell})}.
+$$
+
+This measures how uneven the spatial response variability remains.
+
+## 9. Enforce a Minimum Cell Size (`min_cell_n`)
+
+Only Voronoi cells with at least `min_cell_n` observations are used in computing the ratio.
+
+This prevents the stopping rule from being driven by tiny cells with unstable variance estimates.
+
+
+## 10. Decide Whether More Cuts Are Needed
+
+If
+
+$$
+R_{\text{Vor}} \le \tau,
+$$
+
+then spatial variability is sufficiently balanced → stop.
+
+If not:
+
+Increase $K$ and repeat the entire process.
+
